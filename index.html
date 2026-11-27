@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Todo Demo</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:420px;margin:40px auto;padding:0 16px}
+  input[type=text],input[type=password]{padding:8px;width:100%;box-sizing:border-box;margin:4px 0}
+  button{padding:8px 12px;margin:4px 0;cursor:pointer}
+  li{display:flex;gap:8px;align-items:center;padding:4px 0}
+  li.done span{text-decoration:line-through;color:#888}
+  [data-testid=error]{color:#c00;min-height:1.2em}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<section id="login">
+  <h1>Login</h1>
+  <input type="text" data-testid="username" placeholder="Username">
+  <input type="password" data-testid="password" placeholder="Password">
+  <button data-testid="login-btn">Login</button>
+  <p data-testid="error" role="alert"></p>
+</section>
+
+<section id="app" hidden>
+  <h1>Todos</h1>
+  <input type="text" data-testid="new-todo" placeholder="What needs to be done?">
+  <button data-testid="add-btn">Add</button>
+  <ul data-testid="todo-list" style="list-style:none;padding:0"></ul>
+  <p data-testid="count">0 items left</p>
+  <button data-testid="logout-btn">Logout</button>
+</section>
+
+<script>
+  const $ = s => document.querySelector(s);
+  const t = id => document.querySelector(`[data-testid="${id}"]`);
+  let todos = [];
+
+  function render() {
+    const list = t('todo-list');
+    list.innerHTML = '';
+    todos.forEach((todo, i) => {
+      const li = document.createElement('li');
+      li.dataset.testid = 'todo-item';
+      if (todo.done) li.className = 'done';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = todo.done; cb.setAttribute('aria-label', 'Toggle');
+      cb.onchange = () => { todo.done = cb.checked; render(); };
+      const span = document.createElement('span'); span.textContent = todo.text;
+      const del = document.createElement('button');
+      del.textContent = '✕'; del.setAttribute('aria-label', 'Delete');
+      del.onclick = () => { todos.splice(i, 1); render(); };
+      li.append(cb, span, del);
+      list.append(li);
+    });
+    const left = todos.filter(x => !x.done).length;
+    t('count').textContent = `${left} item${left === 1 ? '' : 's'} left`;
+  }
+
+  t('login-btn').onclick = () => {
+    if (t('username').value === 'admin' && t('password').value === '1234') {
+      $('#login').hidden = true; $('#app').hidden = false; t('error').textContent = '';
+    } else {
+      t('error').textContent = 'Invalid credentials';
+    }
+  };
+
+  function add() {
+    const v = t('new-todo').value.trim();
+    if (!v) return;
+    todos.push({ text: v, done: false });
+    t('new-todo').value = '';
+    render();
+  }
+  t('add-btn').onclick = add;
+  t('new-todo').addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+
+  t('logout-btn').onclick = () => {
+    todos = []; render();
+    $('#app').hidden = true; $('#login').hidden = false;
+    t('username').value = ''; t('password').value = '';
+  };
+</script>
+</body>
+</html>
